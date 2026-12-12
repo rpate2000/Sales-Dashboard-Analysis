@@ -65,6 +65,7 @@ function render(){
  const e=data.summaries["7"][scope], l=data.summaries["30"][scope];
  pairs($("lag-compare"),[["Comparison cohort · +7d",money(margin(e[1]))],["Comparison cohort · +30d",money(margin(l[1]))],["Extra cash refunds recognized",money(l[1][3]-e[1][3])]]);
  $("timing-note").textContent="Aged reporting changes measured margin growth by "+sig((margin(l[1])-margin(l[0]))-(margin(e[1])-margin(e[0])))+" versus the early close. Cost recovery offsets only part of the extra refund expense.";
+ renderScenario();
 }
 for(let j=0;j<data.channels.length;j++)$("channel").append(new Option(data.channels[j],j));
 for(let j=0;j<data.categories.length;j++)$("category").append(new Option(data.categories[j],j));
@@ -84,5 +85,44 @@ $("download").addEventListener("click",()=>{
  const csv=s.map(([a,b])=>a+","+b).join("\r\n")+"\r\n";
  const u=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
  const anchor=cell("","a");anchor.href=u;anchor.download="sales-margin-bridge.csv";anchor.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
+});
+const scenarioPresets={
+ quality:[15,0,0],fees:[0,0,150],balanced:[15,3,150],baseline:[0,0,0]
+};
+const sliderIds=["refund-reduction","supplier-rebate","channel-fee"];
+const scopeLabel=()=>$("channel").selectedOptions[0].textContent+" / "+$("category").selectedOptions[0].textContent;
+const scenarioValues=()=>sliderIds.map(id=>Number($(id).value));
+function scenarioOutcome(){
+ const [refund,rebate,fee]=scenarioValues();
+ const cur=data.summaries[selected()][key()][1];
+ return window.SalesScenario.model(cur,{refundBps:refund*100,rebateBps:rebate*100,feeBps:fee});
+}
+function renderScenario(){
+ const [refund,rebate,fee]=scenarioValues(), s=scenarioOutcome();
+ $("refund-out").value=refund+"%";$("rebate-out").value=rebate+"%";$("fee-out").value=fee+" bps ("+(fee/100).toFixed(2)+"%)";
+ $("scenario-scope").textContent="Scenario based on the comparison cohort · "+scopeLabel()+" · +"+selected()+"-day snapshot.";
+ $("scenario-total").textContent=money(s.adjusted);
+ $("scenario-delta").textContent=s.delta===0?"No change against the observed margin":sig(s.delta)+" vs observed gross margin";
+ $("scenario-rate").textContent=s.sales?"Adjusted contribution rate: "+pct(100*s.adjusted/s.sales)+" on "+money(s.sales)+" projected net sales.":"Adjusted contribution rate not available.";
+ pairs($("scenario-bridge"),[
+  ["Observed gross margin",money(s.baselineMargin)],["Avoided refunded cash",sig(s.avoidedRefund)],
+  ["Foregone cost recovery",sig(-s.foregoneRecovery)],["Supplier rebate",sig(s.rebate)],["Additional selling fee",sig(-s.fee)]
+ ]);
+ for(const b of document.querySelectorAll("[data-preset]")) b.setAttribute("aria-pressed",
+   scenarioValues().every((v,i)=>v===scenarioPresets[b.dataset.preset][i]));
+}
+for(const id of sliderIds)$(id).addEventListener("input",renderScenario);
+for(const b of document.querySelectorAll("[data-preset]"))b.addEventListener("click",()=>{
+ scenarioPresets[b.dataset.preset].forEach((x,i)=>$(sliderIds[i]).value=x);renderScenario();
+});
+$("export-scenario").addEventListener("click",()=>{
+ const s=scenarioOutcome();
+ const rows=[["scope",scopeLabel()],["cutoff_days",selected()],["input_avoided_refund_bps",s.assumptions.refundBps],
+  ["input_supplier_rebate_bps",s.assumptions.rebateBps],["input_additional_selling_fee_bps",s.assumptions.feeBps],
+  ["observed_margin_cents",s.baselineMargin],["avoided_refunds_cents",s.avoidedRefund],["foregone_recovery_cents",-s.foregoneRecovery],
+  ["supplier_rebate_cents",s.rebate],["additional_fee_cents",-s.fee],["adjusted_contribution_cents",s.adjusted],["projected_net_sales_cents",s.sales]];
+ const csv=rows.map(([a,b])=>a+","+b).join("\r\n")+"\r\n";
+ const u=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+ const anchor=cell("","a");anchor.href=u;anchor.download="sales-planning-scenario.csv";anchor.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
 });
 render();

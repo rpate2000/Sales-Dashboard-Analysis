@@ -21,7 +21,8 @@ Promoted lines carried **$8.86** gross margin per line against **$18.18** for no
 1. Select a category and sales channel. Toggle an early (+7-day) or aged (+30-day) close.
 2. Inspect each driver in the waterfall, or export a cents-based bridge for your current filters.
 3. Compare both closes for the same comparison cohort and inspect the all-channel promotion evidence.
-4. Use the Excel audit extract to independently pivot region × channel × category detail.
+4. Try the planning sandbox with avoided refunds, a supplier rebate, and an additional selling fee. The original close stays unchanged; a separate scenario CSV records settings and the exact cents bridge.
+5. Use the Excel audit extract to independently pivot region × channel × category detail.
 
 ## Data and methods
 
@@ -40,6 +41,12 @@ Promoted lines carried **$8.86** gross margin per line against **$18.18** for no
 | Excel and KPI aggregation | [Pivot-ready source](excel-close-audit.csv), with explicit filters and ratio calculation below |
 | Impact analysis and business rules | [Additive margin bridge and refund-cutoff logic](build.py), [regression tests](test_sales.py) |
 | Dashboard design | [Interactive decision desk](index.html), with scope filters and drill-down export |
+
+## Planning sandbox
+
+The three sliders are applied only to the selected comparison cohort and return-recognition window. Avoided refunds improve retained sales but reduce recovery on the corresponding returned inventory. A supplier rebate is applied to net landed cost after that recovery adjustment. The additional selling fee applies to projected net sales. Each adjustment is rounded once to integer cents. Scenario inputs do not change sales units, price, markdown assumptions, the main analytical bridge, the promotion evidence, or the original export. Adjusted contribution includes only the modeled extra fee beyond gross margin and does not imply that fixed costs or all channel fees are represented.
+
+Run **node test_scenario.cjs** for scenario-only math checks. The browser smoke test covers the controls and both CSV exports.
 
 ## SQL and Excel audit
 

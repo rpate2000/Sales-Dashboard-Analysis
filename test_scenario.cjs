@@ -1,0 +1,18 @@
+"use strict";
+const assert=require("node:assert/strict"),{model}=require("./scenario.js");
+const v=[20,23000,1300,800,10500,450,10,1,0];
+const neutral=model(v,{});
+assert.equal(neutral.baselineMargin,10850);
+assert.equal(neutral.adjusted,10850);
+assert.equal(neutral.delta,0);
+let s=model(v,{refundBps:2500,rebateBps:500,feeBps:100});
+assert.deepEqual([s.avoidedRefund,s.foregoneRecovery,s.rebate,s.fee,s.sales],[200,113,508,211,21100]);
+assert.equal(s.adjusted,11234);
+assert.equal(s.adjusted,s.sales-s.netCogs+s.rebate-s.fee);
+let low=model(v,{refundBps:-10,rebateBps:NaN,feeBps:"not a number"});
+assert.equal(low.adjusted,neutral.adjusted);
+let high=model(v,{refundBps:1e6,rebateBps:1e6,feeBps:1e6});
+assert.deepEqual(high.assumptions,{refundBps:5000,rebateBps:1500,feeBps:500});
+let pureFee=model(v,{feeBps:100});
+assert.equal(pureFee.adjusted,neutral.adjusted-209);
+console.log("Planning checks passed: neutral, combined arithmetic, decomposition, input clamps, fee only.");
